@@ -451,12 +451,10 @@ def page_tts_generate():
         else:
             create_new_session()
 
-    _display_history_section()
-
-    st.markdown("---")
     _generation_form()
 
-    _scroll_to_bottom()
+    st.markdown("---")
+    _display_history_section()
 
 
 def _display_history_section():
@@ -465,10 +463,10 @@ def _display_history_section():
 
     records = tts_service.get_session_records(st.session_state.current_session_id)
     if not records:
-        st.info("暂无历史记录，请在下方生成音频")
+        st.info("暂无历史记录")
         return
 
-    records.sort(key=lambda x: x["create_at"])
+    records.sort(key=lambda x: x["create_at"], reverse=True)
 
     success_records = [r for r in records if r["generate_status"] == "success" and r.get("audio_file_path")]
 
@@ -558,11 +556,11 @@ def _display_sequential_play(success_records):
 
 def _display_normal_history(records):
     for i, record in enumerate(records):
-        is_last = i == len(records) - 1
+        is_newest = i == 0
         status_icon = "OK" if record["generate_status"] == "success" else "FAIL" if record["generate_status"] == "failed" else "..."
-        with st.expander(f"[{status_icon}] {record['voice_name']} - {record['create_at'].strftime('%m-%d %H:%M:%S')}", expanded=True):
+        with st.expander(f"[{status_icon}] {record['voice_name']} - {record['create_at'].strftime('%m-%d %H:%M:%S')}", expanded=is_newest):
             if record.get("audio_file_path") and record["generate_status"] == "success":
-                _play_audio_from_path(record["audio_file_path"], autoplay=is_last)
+                _play_audio_from_path(record["audio_file_path"], autoplay=is_newest)
             elif record["generate_status"] == "failed":
                 st.error("音频生成失败")
 

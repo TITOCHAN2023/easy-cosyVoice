@@ -1,20 +1,21 @@
 # Easy CosyVoice
 
-一个开箱即用的 CosyVoice2 TTS（文本转语音）Web 应用，基于 Streamlit 构建。
+A ready-to-use CosyVoice2 TTS (Text-to-Speech) web application built with Streamlit.
 
-## 功能特性
+## Features
 
-- **CosyVoice2 后端**：支持 zero-shot / cross-lingual / instruct2 多种推理模式
-- **音色管理**：上传参考音频、重命名、修改 Prompt、替换音频、软删除
-- **会话管理**：多会话隔离，历史记录持久化
-- **音色迁移**：将一个会话的所有记录用另一个音色批量重新生成
-- **智能缓存**：相同参数自动命中缓存，避免重复生成
-- **文本预处理**：数字转中文、引号内容提取、CosyVoice 表达标签自动注入
-- **零配置数据库**：默认使用 SQLite，无需安装任何数据库；也支持 PostgreSQL
+- **CosyVoice2 Backend** — Zero-shot / cross-lingual / instruct2 inference modes
+- **Voice Management** — Upload reference audio, rename, edit prompt text, replace audio, delete
+- **Session Management** — Multi-session isolation with persistent history
+- **Voice Migration** — Batch re-generate all records from one session with a different voice
+- **Smart Caching** — Automatic cache hit for identical parameters, skip redundant generation
+- **Text Preprocessing** — Number-to-Chinese conversion, quoted content extraction, CosyVoice expression tag injection
+- **Auto GPU Detection** — Automatically detects NVIDIA CUDA, AMD DirectML, Apple MPS, or CPU fallback
+- **Zero-Config Database** — SQLite by default (no setup needed); PostgreSQL also supported
 
-## 快速开始
+## Quick Start
 
-### 1. 安装 uv（如未安装）
+### 1. Install uv (if not installed)
 
 ```bash
 # Windows (PowerShell)
@@ -24,88 +25,125 @@ powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | ie
 curl -LsSf https://astral.sh/uv/install.sh | sh
 ```
 
-### 2. 创建环境并安装依赖
+### 2. Clone & Run
 
 ```bash
+git clone https://github.com/TITOCHAN2023/easy-cosyVoice.git
 cd easy-cosyVoice
+cp .env.example .env
 
-# 创建虚拟环境 + 安装所有依赖（自动解析 CUDA 版 PyTorch）
-uv sync
+# Windows
+run.bat
 
-# 如需 PostgreSQL 支持
-uv sync --extra postgres
+# Linux / macOS
+chmod +x run.sh && ./run.sh
 ```
 
-### 3. 配置环境变量（可选）
+The startup script will automatically:
+1. Detect your GPU type (NVIDIA / AMD / Apple Silicon / CPU)
+2. Install the correct dependencies (`onnxruntime-gpu`, `onnxruntime-directml`, or `onnxruntime`)
+3. Launch the Streamlit app on port `16342`
+
+### Manual Setup (Alternative)
+
+```bash
+# NVIDIA GPU
+uv sync --extra nvidia
+
+# AMD GPU (DirectML)
+uv sync --extra amd
+
+# Apple Silicon / CPU
+uv sync --extra cpu
+
+# PostgreSQL support
+uv sync --extra postgres
+
+# Start the app
+uv run streamlit run app.py --server.port 16342
+```
+
+### 3. Configure (Optional)
+
+Edit `.env` to customize settings:
 
 ```bash
 cp .env.example .env
 ```
 
-默认无需配置任何环境变量即可运行（SQLite + 自动下载模型）。
+Default configuration works out of the box (SQLite + auto model download).
 
-### 4. 启动应用
-
-```bash
-uv run streamlit run app.py
-```
-
-浏览器会自动打开 http://localhost:8501
-
-## 项目结构
+## Project Structure
 
 ```
 easy-cosyVoice/
-├── app.py                  # Streamlit 主应用入口
-├── tts_backends.py         # CosyVoice2 后端适配层
-├── pyproject.toml          # uv 项目配置 & 依赖声明
-├── .env.example            # 环境变量模板
+├── app.py                  # Streamlit main application
+├── tts_backends.py         # CosyVoice2 backend adapter + GPU detection
+├── pyproject.toml          # uv project config & dependencies
+├── run.bat / run.sh        # One-click startup scripts (auto GPU detection)
+├── .env.example            # Environment variable template
 ├── .streamlit/
-│   └── config.toml         # Streamlit 主题配置
+│   └── config.toml         # Streamlit theme config
 ├── logger/
-│   ├── __init__.py         # 日志初始化 (loguru)
-│   └── logger.py           # 日志格式常量
+│   ├── __init__.py         # Logger initialization (loguru)
+│   └── logger.py           # Log format constants
 ├── middleware/
 │   ├── hash/
-│   │   └── hash.py         # SHA256 哈希工具
+│   │   └── hash.py         # SHA256 hash utility
 │   └── db/
-│       ├── __init__.py     # 数据库连接 (SQLite / PostgreSQL)
-│       ├── tts_service.py  # 业务逻辑服务层
+│       ├── __init__.py     # Database connection (SQLite / PostgreSQL)
+│       ├── tts_service.py  # Business logic service layer
 │       └── models/
 │           ├── base.py     # SQLAlchemy Base
-│           ├── voice.py    # 音色表模型
-│           ├── session.py  # 会话表模型
-│           └── record.py   # 生成记录表模型
-├── upload_audio/           # 上传的参考音频目录
-├── output_dir/             # 生成的音频输出目录
-├── data/                   # SQLite 数据库文件目录 (自动创建)
-└── logs/                   # 日志文件目录 (自动创建)
+│           ├── voice.py    # Voice table model
+│           ├── session.py  # Session table model
+│           └── record.py   # Generation record table model
+├── third_party/
+│   └── CosyVoice/          # CosyVoice source (auto-cloned)
+├── upload_audio/            # Uploaded reference audio
+├── output_dir/              # Generated audio output
+├── data/                    # SQLite database (auto-created)
+└── logs/                    # Log files (auto-created)
 ```
 
-## 环境变量说明
+## Environment Variables
 
-| 变量 | 默认值 | 说明 |
-|------|--------|------|
-| `DATABASE_URL` | `sqlite:///data/tts.db` | 数据库连接串，不配置则用 SQLite |
-| `COSYVOICE_MODEL_PATH` | _(空=自动下载)_ | CosyVoice2 模型本地路径 |
-| `COSYVOICE_AUTO_DOWNLOAD` | `true` | 是否自动下载模型 |
-| `COSYVOICE_MODEL_REPO` | `FunAudioLLM/CosyVoice2-0.5B` | HuggingFace 模型仓库 |
-| `COSYVOICE_SOURCE_DIR` | `third_party/CosyVoice` | CosyVoice 源码目录 |
-| `COSYVOICE_USE_INSTRUCT2` | `false` | 是否使用 instruct2 模式 |
-| `COSYVOICE_TRIM_LEADING_MS` | `80` | 裁剪首段杂音毫秒数 |
-| `COSYVOICE_FADE_IN_MS` | `12` | 首段淡入毫秒数 |
+| Variable | Default | Description |
+|----------|---------|-------------|
+| `STREAMLIT_PORT` | `16342` | Streamlit server port |
+| `DEVICE` | `auto` | Device selection: `auto`, `cuda`, `mps`, `directml`, `cpu` |
+| `DATABASE_URL` | `sqlite:///data/tts.db` | Database connection string |
+| `COSYVOICE_MODEL_PATH` | _(empty=auto download)_ | Local path to CosyVoice2 model |
+| `COSYVOICE_AUTO_DOWNLOAD` | `true` | Auto-download model from HuggingFace |
+| `COSYVOICE_MODEL_REPO` | `FunAudioLLM/CosyVoice2-0.5B` | HuggingFace model repo ID |
+| `COSYVOICE_SOURCE_DIR` | `third_party/CosyVoice` | CosyVoice source directory |
+| `COSYVOICE_USE_INSTRUCT2` | `false` | Enable instruct2 inference mode |
+| `COSYVOICE_TRIM_LEADING_MS` | `80` | Trim leading artifact (ms) |
+| `COSYVOICE_FADE_IN_MS` | `12` | Fade-in duration (ms) |
+| `MATCHA_TTS_REPO` | _(empty)_ | Custom Matcha-TTS repo URL (for mirrors) |
 
-## 使用流程
+## GPU Support
 
-1. **上传音色**：在「音色管理」Tab 上传 5-15 秒的参考音频
-2. **创建会话**：点击左侧「+ 新建会话」
-3. **生成语音**：在「TTS 生成」Tab 选择音色、输入文本、点击生成
-4. **音色迁移**：在「音色迁移」Tab 将已有会话的记录迁移到新音色
+| GPU | Device | Acceleration | Install Extra |
+|-----|--------|-------------|---------------|
+| NVIDIA (CUDA) | `cuda` | Full GPU acceleration | `--extra nvidia` |
+| AMD (Windows) | `directml` | DirectML acceleration | `--extra amd` |
+| Apple Silicon | `mps` | MPS acceleration | `--extra apple` |
+| CPU only | `cpu` | No acceleration | `--extra cpu` |
 
-## 数据库
+> CosyVoice2 is primarily optimized for NVIDIA CUDA. Non-CUDA devices will fall back to CPU inference with reduced performance.
 
-- **SQLite（默认）**：无需安装，数据存储在 `data/tts.db`
-- **PostgreSQL**：安装时加 `uv sync --extra postgres`，然后设置 `DATABASE_URL`
+## Usage
+
+1. **Upload Voice** — Go to the "Voice Management" tab, upload a 5-15s reference audio
+2. **Create Session** — Click "+ New Session" in the sidebar
+3. **Generate Speech** — In the "TTS Generation" tab, select a voice, enter text, click generate
+4. **Voice Migration** — In the "Voice Migration" tab, re-generate all records with a different voice
+
+## Database
+
+- **SQLite (default)** — No setup required, data stored in `data/tts.db`
+- **PostgreSQL** — Install with `uv sync --extra postgres`, then set `DATABASE_URL`
 
 ## License
 
